@@ -266,6 +266,12 @@ input[type="text"] {
   box-shadow: 0 0 18px rgba(143,224,210,0.4);
   flex: 0 0 auto;
 }
+.thumb.mystery,
+.find-photo.mystery {
+  background-size: 260%;
+  background-position: center 28%;
+  filter: blur(3.5px) saturate(1.15);
+}
 .station-tile strong { display: block; font-size: 1rem; }
 .station-tile span { color: var(--muted); font-size: 0.86rem; }
 
@@ -291,6 +297,12 @@ input[type="text"] {
   display: inline-block;
   box-shadow: 0 6px 16px rgba(0,0,0,0.25);
   font-weight: 600;
+}
+.mystery-plaque {
+  background: rgba(255,255,255,0.08);
+  color: var(--muted);
+  box-shadow: none;
+  font-weight: 500;
 }
 
 .choices { display: grid; gap: 10px; }
