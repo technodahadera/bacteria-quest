@@ -189,14 +189,24 @@
     if (input) input.focus();
   }
 
+  function stationNumber(id) {
+    return Q.stations.findIndex((s) => s.id === id) + 1;
+  }
+  function wallFound(id) {
+    const rec = state.stations[id];
+    return !!(rec && (rec.found || rec.done));
+  }
+
   function renderMap() {
     const tiles = Q.stations.map((s, i) => {
-      const done = state.stations[s.id] && state.stations[s.id].done;
+      const rec = state.stations[s.id] || {};
+      const done = !!rec.done;
+      const found = wallFound(s.id);
       return `<button class="station-tile ${done ? "done" : ""}" data-act="open-station" data-id="${s.id}">
-        <div class="thumb" style="background-image:url('${s.photo}')"></div>
+        <div class="thumb ${found ? "" : "mystery"}" style="background-image:url('${s.photo}')"></div>
         <div>
-          <strong>${i + 1}. ${s.title}</strong>
-          <span>${done ? "הושלם · אות " + s.code : s.wall}</span>
+          <strong>${found ? (i + 1) + ". " + s.title : "תחנה " + (i + 1)}</strong>
+          <span>${done ? "הושלם · אות " + s.code : found ? s.wall : "מצאו את הקיר וקראו את השלט"}</span>
         </div>
       </button>`;
     }).join("");
@@ -261,17 +271,20 @@
     }
 
     const q = currentQuestion();
+    const revealed = state.phase !== "find" || !!(state.feedback && state.feedback.ok) || rec.found;
     const stepLabel = state.phase === "find" ? "קודם מצאו את הקיר" : `שאלה ${state.qIndex + 1} מתוך ${st.questions.length}`;
+    const displayTitle = revealed ? st.title : "תחנה " + stationNumber(st.id);
+    const displayKicker = revealed ? st.wall + " · " + stepLabel : "קיר בתערוכה · " + stepLabel;
     app.innerHTML = `
       <div class="shell">${hud()}
         <section class="station-card">
-          <p class="kicker">${st.wall} · ${stepLabel}</p>
-          <h2>${st.title}</h2>
+          <p class="kicker">${displayKicker}</p>
+          <h2>${displayTitle}</h2>
           <div class="find-box">
-            <div class="find-photo" style="background-image:url('${st.photo}')"></div>
+            <div class="find-photo ${revealed ? "" : "mystery"}" style="background-image:url('${st.photo}')"></div>
             <div>
-              <p>${st.findHint}</p>
-              <div class="plaque">${st.wall}</div>
+              <p>${revealed ? "מצאתם את הקיר. עכשיו אפשר להמשיך לשאלות." : st.findHint}</p>
+              ${revealed ? `<div class="plaque">${st.wall}</div>` : `<div class="plaque mystery-plaque">השלט מוסתר עד שתקראו אותו על הקיר</div>`}
             </div>
           </div>
           <h3>${q.q}</h3>
@@ -304,9 +317,10 @@
       </div>`;
     }
     if (q.type === "slider") {
-      const val = state.sliderVal == null ? Math.round((q.min + q.max) / 2) : state.sliderVal;
+      const moved = state.sliderVal != null;
+      const val = moved ? state.sliderVal : q.min;
       return `<div class="slider-box">
-        <div class="big-num" id="sliderNum">${val.toLocaleString("he-IL")} ${q.unit || ""}</div>
+        <div class="big-num" id="sliderNum">${moved ? val.toLocaleString("he-IL") + " " + (q.unit || "") : "הזיזו את הסרגל"}</div>
         <input id="qSlider" type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${val}">
       </div>`;
     }
@@ -793,7 +807,10 @@
     }
     if (act === "submit-q") {
       const q = currentQuestion();
-      if (q.type === "slider") afterAnswer(grade(q, Number(state.sliderVal == null ? document.getElementById("qSlider").value : state.sliderVal)), q);
+      if (q.type === "slider") {
+        if (state.sliderVal == null) { toast("הזיזו קודם את הסרגל"); return; }
+        afterAnswer(grade(q, Number(state.sliderVal)), q);
+      }
       else afterAnswer(grade(q), q);
       return;
     }
